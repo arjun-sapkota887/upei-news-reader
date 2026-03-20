@@ -15,11 +15,13 @@ class NewsItem extends Equatable{
   final String image;
 
   ///construct a news item
-  NewsItem( this.title, this.body, this.author, this.date, this.image, this.isRead);
+  const NewsItem(this.title, this.body, this.author, this.date, this.image, this.isRead);
+
 
   ///return a copy of the newsItem but with the read flag set to true
   NewsItem readVersion() {
-    return NewsItem(this.title, this.body, this.author, this.date, this.image, true);
+    return NewsItem(title, body, author, date, image, true);
+
   }
 
   //properties involved in the override for == and hashCode
@@ -27,5 +29,6 @@ class NewsItem extends Equatable{
   List<Object?> get props => [title, body, author, date, isRead];
 
   //Equatable library convert this object to a string
+  @override
   bool get stringify => true;
 }

@@ -1,19 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:a1_fakenews/news/state/news_controller.dart';
+import 'package:a1_fakenews/news/view/screens/news_list_screen.dart';
 
 void main() {
   runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({Key? key}) : super(key: key);
+  const MyApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      home: const Text("Assignment 1")
+    return ChangeNotifierProvider(
+      create: (_) => NewsController(),
+      child: MaterialApp(
+        title: 'FakeNews Reader',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          primarySwatch: Colors.red,
+        ),
+        home: const NewsListScreen(),
+      ),
     );
   }
 }
-

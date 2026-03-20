@@ -1,5 +1,5 @@
 //Fake News Generator
-import 'dart:math';
+//import 'dart:math';
 import 'package:a1_fakenews/news/model/news_item.dart';
 import 'package:faker_dart/faker_dart.dart';
 import 'news_gen.dart';
@@ -18,13 +18,13 @@ class FakeNewsGenerator implements NewsSourcer {
 
     //stories from the last X years
     DateTime early = faker.date.past(DateTime.now(), rangeInYears:10);
-    print(early);
+    //print(early);
     for (var i = 0; i < number; i++) {
       late NewsItem newsItem;
       try {
         newsItem = _genNewsItem(early);
       } catch(e) {
-        print(e);
+        //print(e);
         newsItem = _genDefault();
       }
       news.add(newsItem);
@@ -42,7 +42,7 @@ class FakeNewsGenerator implements NewsSourcer {
     //date from the prior year
     DateTime date = faker.date.past(DateTime.now(), rangeInYears:10);
     int seed = DateTime.now().millisecond + DateTime.now().microsecond;
-    var image = faker.image.loremPicsum.image(width:300,height:200, seed:'${seed}');
+    var image = faker.image.loremPicsum.image(width:300,height:200, seed: '$seed');
 
     return NewsItem(title, body, author, date, image, false);
   }
