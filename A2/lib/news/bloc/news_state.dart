@@ -1,9 +1,10 @@
 import 'package:a2_fakenews/news/model/article.dart';
 import 'package:equatable/equatable.dart';
 
+/// Represents the current loading state of the news feature.
 enum NewsStatus { initial, loading, success, failure }
 
-/// Holds the current article data and loading state for the app.
+/// Stores the article data, saved articles, and current UI status.
 class NewsState extends Equatable {
   final NewsStatus status;
   final List<Article> articles;
@@ -17,17 +18,19 @@ class NewsState extends Equatable {
     this.errorMessage,
   });
 
+  /// Creates a new state with updated values.
   NewsState copyWith({
     NewsStatus? status,
     List<Article>? articles,
     List<Article>? savedArticles,
     String? errorMessage,
+    bool clearErrorMessage = false,
   }) {
     return NewsState(
       status: status ?? this.status,
       articles: articles ?? this.articles,
       savedArticles: savedArticles ?? this.savedArticles,
-      errorMessage: errorMessage,
+      errorMessage: clearErrorMessage ? null : (errorMessage ?? this.errorMessage),
     );
   }
 

@@ -2,7 +2,7 @@ import 'package:a2_fakenews/news/model/article.dart';
 import 'package:a2_fakenews/news/model/fetcher/news_gen.dart';
 import 'package:hive/hive.dart';
 
-/// Manages remote articles, local persistence, and in-memory caching.
+/// Manages remote articles, persisted local state, and in-memory caching.
 class NewsRepository {
   final NewsSourcer source;
   final Box readBox;
@@ -16,17 +16,17 @@ class NewsRepository {
     required this.savedBox,
   });
 
-  /// Loads articles from cache or remote source and merges persisted state.
+  /// Loads articles from the source and merges local read and saved state.
   Future<List<Article>> loadArticles({bool forceRefresh = false}) async {
     if (_cachedArticles.isNotEmpty && !forceRefresh) {
       return List<Article>.from(_cachedArticles);
     }
 
-    final remoteArticles = await source.getNews();
     final readIds = _getReadIds();
     final savedArticles = _getSavedArticleMap();
+    final remoteArticles = await source.getNews();
 
-    _cachedArticles = remoteArticles.map((article) {
+    final mergedArticles = remoteArticles.map((article) {
       final savedArticle = savedArticles[article.id];
 
       return article.copyWith(
@@ -42,12 +42,12 @@ class NewsRepository {
     }).toList();
 
     for (final savedArticle in savedArticles.values) {
-      final alreadyExists = _cachedArticles.any(
+      final alreadyInList = mergedArticles.any(
             (article) => article.id == savedArticle.id,
       );
 
-      if (!alreadyExists) {
-        _cachedArticles.add(
+      if (!alreadyInList) {
+        mergedArticles.add(
           savedArticle.copyWith(
             isRead: readIds.contains(savedArticle.id),
             isSaved: true,
@@ -56,24 +56,28 @@ class NewsRepository {
       }
     }
 
+    mergedArticles.sort((a, b) => b.date.compareTo(a.date));
+    _cachedArticles = mergedArticles;
+
     return List<Article>.from(_cachedArticles);
   }
 
-  /// Returns only the saved articles.
+  /// Returns the saved articles from the cached list.
   List<Article> getSavedArticles() {
     return _cachedArticles.where((article) => article.isSaved).toList();
   }
 
-  /// Finds one article by its ID.
+  /// Finds one article by its stable ID.
   Article? getArticleById(String id) {
-    try {
-      return _cachedArticles.firstWhere((article) => article.id == id);
-    } catch (_) {
-      return null;
+    for (final article in _cachedArticles) {
+      if (article.id == id) {
+        return article;
+      }
     }
+    return null;
   }
 
-  /// Marks an article as read and persists the read state.
+  /// Persists the article as read and updates the cache.
   Future<List<Article>> markAsRead(String id) async {
     final readIds = _getReadIds()..add(id);
     await readBox.put('ids', readIds.toList());
@@ -88,7 +92,7 @@ class NewsRepository {
     return List<Article>.from(_cachedArticles);
   }
 
-  /// Saves or removes an article from offline storage.
+  /// Saves or unsaves an article for offline reading.
   Future<List<Article>> toggleSaved(String id) async {
     _cachedArticles = _cachedArticles.map((article) {
       if (article.id == id) {
@@ -117,23 +121,15 @@ class NewsRepository {
   }
 
   Map<String, Article> _getSavedArticleMap() {
-    final map = <String, Article>{};
+    final savedArticles = <String, Article>{};
 
     for (final key in savedBox.keys) {
       final value = savedBox.get(key);
       if (value is Map) {
-        map[key.toString()] = Article.fromMap(value);
+        savedArticles[key.toString()] = Article.fromMap(value);
       }
     }
 
-    return map;
+    return savedArticles;
   }
 }
-
-
-//loadArticles() is your central merge point
-// saved articles are preserved even if they disappear from the live feed
-// markAsRead() persists read state immediately
-// toggleSaved() persists the full article so it stays readable offline
-// _cachedArticles prevents constant re-fetching on navigation
-

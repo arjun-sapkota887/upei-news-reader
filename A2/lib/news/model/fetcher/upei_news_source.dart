@@ -9,19 +9,22 @@ import 'news_gen.dart';
 /// Fetches real UPEI news articles from the RSS feed.
 class UPEINewsSource implements NewsSourcer {
   static const String _rssUrl = 'https://www.upei.ca/feeds/news.rss';
+  static const String _defaultAuthor = 'UPEI News';
+  static const String _defaultBody = 'No article summary available.';
+  static const String _defaultImage = '';
 
   final http.Client client;
 
-  /// Creates a UPEI news source with an optional injected HTTP client.
+  /// Creates a source with an injectable HTTP client for testing.
   UPEINewsSource({http.Client? client}) : client = client ?? http.Client();
 
-  /// Retrieves articles from the UPEI RSS feed.
+  /// Fetches the RSS feed and converts each item into an article.
   @override
   Future<List<Article>> getNews() async {
     final response = await client.get(Uri.parse(_rssUrl));
 
     if (response.statusCode != 200) {
-      throw Exception('Failed to load UPEI RSS feed');
+      throw Exception('Failed to load UPEI RSS feed.');
     }
 
     final feed = RssFeed.parse(response.body);
@@ -31,19 +34,20 @@ class UPEINewsSource implements NewsSourcer {
 
     for (final item in items) {
       final link = item.link?.trim() ?? '';
-      final title = item.title?.trim() ?? 'Untitled Article';
-      final description = _stripHtml(item.description ?? '');
-      final author = item.dc?.creator?.trim().isNotEmpty == true
-          ? item.dc!.creator!.trim()
-          : 'UPEI';
+      final title = _normalizeText(item.title, fallback: 'Untitled Article');
+      final body = _stripHtml(item.description ?? '');
+      final author = _normalizeText(
+        item.dc?.creator,
+        fallback: _defaultAuthor,
+      );
       final date = item.pubDate ?? DateTime.now();
-      final imageUrl = link.isNotEmpty ? await _fetchImageUrl(link) : '';
+      final imageUrl = link.isNotEmpty ? await _fetchImageUrl(link) : _defaultImage;
 
       articles.add(
         Article(
           id: link,
           title: title,
-          body: description,
+          body: body.isNotEmpty ? body : _defaultBody,
           author: author,
           date: date,
           imageUrl: imageUrl,
@@ -58,28 +62,29 @@ class UPEINewsSource implements NewsSourcer {
     return articles;
   }
 
-  /// Removes HTML tags from RSS description content.
+  /// Strips HTML tags from article summaries.
   String _stripHtml(String html) {
     if (html.trim().isEmpty) {
       return '';
     }
 
     final document = html_parser.parse(html);
-    return html_parser
-        .parse(document.body?.text)
-        .documentElement
-        ?.text
-        ?.trim() ??
-        '';
+    return document.body?.text.trim() ?? '';
   }
 
-  /// Fetches the article page and extracts the main image URL.
+  /// Normalizes blank text values and replaces them with a fallback.
+  String _normalizeText(String? value, {required String fallback}) {
+    final normalized = value?.trim() ?? '';
+    return normalized.isNotEmpty ? normalized : fallback;
+  }
+
+  /// Fetches the article page and extracts the image URL.
   Future<String> _fetchImageUrl(String link) async {
     try {
       final response = await client.get(Uri.parse(link));
 
       if (response.statusCode != 200) {
-        return '';
+        return _defaultImage;
       }
 
       final document = html_parser.parse(response.body);
@@ -92,8 +97,11 @@ class UPEINewsSource implements NewsSourcer {
         orElse: () => null,
       );
 
-      final imageElement = mediaLandscape?.querySelector('img');
-      final mediaImage = imageElement?.attributes['src']?.trim() ?? '';
+      final mediaImage = mediaLandscape
+          ?.querySelector('img')
+          ?.attributes['src']
+          ?.trim() ??
+          '';
 
       if (mediaImage.isNotEmpty) {
         return _normalizeImageUrl(mediaImage);
@@ -109,13 +117,13 @@ class UPEINewsSource implements NewsSourcer {
         return _normalizeImageUrl(ogImage);
       }
 
-      return '';
+      return _defaultImage;
     } catch (_) {
-      return '';
+      return _defaultImage;
     }
   }
 
-  /// Converts relative image URLs into absolute URLs.
+  /// Converts relative image URLs into absolute UPEI URLs.
   String _normalizeImageUrl(String imageUrl) {
     if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
       return imageUrl;

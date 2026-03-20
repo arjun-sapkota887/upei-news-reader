@@ -3,7 +3,7 @@ import 'package:a2_fakenews/news/bloc/news_state.dart';
 import 'package:a2_fakenews/news/repository/news_repository.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// Coordinates article loading, read state, and saved state.
+/// Handles loading, refreshing, reading, and saving news articles.
 class NewsBloc extends Bloc<NewsEvent, NewsState> {
   final NewsRepository repository;
 
@@ -14,11 +14,17 @@ class NewsBloc extends Bloc<NewsEvent, NewsState> {
     on<NewsArticleSaveToggled>(_onArticleSaveToggled);
   }
 
+  /// Loads articles the first time the app starts.
   Future<void> _onStarted(
       NewsStarted event,
       Emitter<NewsState> emit,
       ) async {
-    emit(state.copyWith(status: NewsStatus.loading, errorMessage: null));
+    emit(
+      state.copyWith(
+        status: NewsStatus.loading,
+        clearErrorMessage: true,
+      ),
+    );
 
     try {
       final articles = await repository.loadArticles();
@@ -27,10 +33,10 @@ class NewsBloc extends Bloc<NewsEvent, NewsState> {
           status: NewsStatus.success,
           articles: articles,
           savedArticles: repository.getSavedArticles(),
-          errorMessage: null,
+          clearErrorMessage: true,
         ),
       );
-    } catch (_) {
+    } catch (error) {
       emit(
         state.copyWith(
           status: NewsStatus.failure,
@@ -40,11 +46,17 @@ class NewsBloc extends Bloc<NewsEvent, NewsState> {
     }
   }
 
+  /// Refreshes the articles from the remote source.
   Future<void> _onRefreshed(
       NewsRefreshed event,
       Emitter<NewsState> emit,
       ) async {
-    emit(state.copyWith(status: NewsStatus.loading, errorMessage: null));
+    emit(
+      state.copyWith(
+        status: NewsStatus.loading,
+        clearErrorMessage: true,
+      ),
+    );
 
     try {
       final articles = await repository.loadArticles(forceRefresh: true);
@@ -53,24 +65,35 @@ class NewsBloc extends Bloc<NewsEvent, NewsState> {
           status: NewsStatus.success,
           articles: articles,
           savedArticles: repository.getSavedArticles(),
-          errorMessage: null,
+          clearErrorMessage: true,
         ),
       );
-    } catch (_) {
-      emit(
-        state.copyWith(
-          status: NewsStatus.failure,
-          errorMessage: 'Failed to refresh news.',
-        ),
-      );
+    } catch (error) {
+      if (state.articles.isNotEmpty) {
+        emit(
+          state.copyWith(
+            status: NewsStatus.success,
+            errorMessage: 'Refresh failed. Showing cached articles.',
+          ),
+        );
+      } else {
+        emit(
+          state.copyWith(
+            status: NewsStatus.failure,
+            errorMessage: 'Failed to refresh news.',
+          ),
+        );
+      }
     }
   }
 
+  /// Marks an article as read after it is opened.
   Future<void> _onArticleOpened(
       NewsArticleOpened event,
       Emitter<NewsState> emit,
       ) async {
     final articles = await repository.markAsRead(event.articleId);
+
     emit(
       state.copyWith(
         status: NewsStatus.success,
@@ -80,11 +103,13 @@ class NewsBloc extends Bloc<NewsEvent, NewsState> {
     );
   }
 
+  /// Saves or unsaves an article for offline reading.
   Future<void> _onArticleSaveToggled(
       NewsArticleSaveToggled event,
       Emitter<NewsState> emit,
       ) async {
     final articles = await repository.toggleSaved(event.articleId);
+
     emit(
       state.copyWith(
         status: NewsStatus.success,
