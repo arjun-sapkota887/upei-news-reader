@@ -1,4 +1,3 @@
-//need something from model, import this file
-export 'news_item.dart';
+export 'article.dart';
 export 'db/db.dart';
 export 'fetcher/fetcher.dart';

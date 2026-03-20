@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:a1_fakenews/news/model/news_item.dart';
+import 'package:a2_fakenews/news/model/news_item.dart';
 import 'package:intl/intl.dart';
 
 

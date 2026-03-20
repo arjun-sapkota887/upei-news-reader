@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:a1_fakenews/news/model/model.dart';
+import 'package:a2_fakenews/news/model/model.dart';
 
 class NewsController extends ChangeNotifier {
   final NewsDatabase _database = NewsDatabase();

@@ -1,10 +1,7 @@
-///News Generator
-import 'package:a1_fakenews/news/model/news_item.dart';
+import 'package:a2_fakenews/news/model/article.dart';
 
-///Source the news
+/// Defines a source that can fetch news articles.
 abstract class NewsSourcer {
-
-  ///Retrieve a List of NewsItems
-  Future<List<NewsItem>> getNews();
-
+  /// Retrieves a list of articles.
+  Future<List<Article>> getNews();
 }

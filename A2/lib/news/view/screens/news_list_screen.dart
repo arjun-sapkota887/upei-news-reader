@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:a1_fakenews/news/state/news_controller.dart';
-import 'package:a1_fakenews/news/view/screens/news_details_screen.dart';
+import 'package:a2_fakenews/news/state/news_controller.dart';
+import 'package:a2_fakenews/news/view/screens/news_details_screen.dart';
 import 'package:intl/intl.dart';
 
 

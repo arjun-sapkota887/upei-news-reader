@@ -1,4 +1,4 @@
-name: a1_fakenews
+name: a2_fakenews
 description: A new Flutter project.
 
 # The following line prevents the package from being accidentally published to
@@ -34,12 +34,23 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.2
-  faker_dart: ^0.1.3
   equatable: ^2.0.3
   flutter_bloc: ^8.1.6
-  provider: ^6.1.5
-  intl: ^0.20.2
+  go_router: ^14.8.1
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+  http: ^1.2.1
+  webfeed: ^0.7.0
+  html: ^0.15.4
+  intl: ^0.17.0
 
+# flutter_bloc: replaces provider + ChangeNotifier
+#go_router: declarative routing for /, /saved, /article/:id
+#hive and hive_flutter: local persistence for read/saved articles
+#http: fetch RSS feed and article HTML
+#webfeed: parse the RSS XML
+#html: strip HTML from descriptions and extract image URLs from article pages
+#equatable and intl: still useful for model equality and date formatting
 
 dev_dependencies:
   flutter_test:

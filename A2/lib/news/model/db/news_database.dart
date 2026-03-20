@@ -1,23 +1,19 @@
 import '../model.dart';
 
-
-///Singleton pattern for holding News articles
+/// Singleton database-style access point for news articles.
 class NewsDatabase {
-
   static final NewsDatabase _singleton = NewsDatabase._internal();
 
-  //change the source of the news here
-  final NewsSourcer _news = FakeNewsGenerator();
+  final NewsSourcer _news = UPEINewsSource();
 
   factory NewsDatabase() {
     return _singleton;
   }
 
-  //private named constructor
   NewsDatabase._internal();
 
-  ///get all of the news items
-  Future<List<NewsItem>> getNewsItems() {
+  /// Gets all news articles from the active source.
+  Future<List<Article>> getNewsItems() {
     return _news.getNews();
   }
 }

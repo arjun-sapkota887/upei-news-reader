@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:a1_fakenews/news/model/news_item.dart';
+import 'package:a2_fakenews/news/model/news_item.dart';
 
 void main() {
   group('NewsItem', () {
